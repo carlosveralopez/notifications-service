@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: notificacion-system-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:notifications}
+    username: ${DB_USER:notifications}
+    password: ${DB_PASSWORD:notifications}
+
+  jpa:
+    hibernate:
+      ddl-auto: none          # El esquema lo gestiona Flyway.
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+  batch:
+    job:
+      enabled: false          # El Job se lanza por endpoint o scheduler, no al arrancar.
+    jdbc:
+      initialize-schema: always
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: notification-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+# Reglas de negocio (ver NotificationProperties).
+notifications:
+  kafka:
+    inbound-topic: notifications.send.requested
+    outbound-topic: notifications.result
+  rate-limit:
+    max-per-hour: 5
+    window-seconds: 3600
+  retry:
+    max-attempts: 3
+    base-delay-minutes: 2
+    multiplier: 4
+    chunk-size: 10
+  email:
+    failure-rate: 0.0
+  batch:
+    cron: "0 0 2 * * *"
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.notificaciones: INFO
